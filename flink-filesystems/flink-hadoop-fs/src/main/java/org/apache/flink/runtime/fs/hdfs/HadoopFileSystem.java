@@ -27,6 +27,7 @@ import org.apache.flink.core.fs.RecoverableWriter;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import static org.apache.flink.util.Preconditions.checkNotNull;
@@ -180,7 +181,14 @@ public class HadoopFileSystem extends FileSystem {
 
     @Override
     public boolean mkdirs(final Path f) throws IOException {
-        return this.fs.mkdirs(toHadoopPath(f));
+        boolean result = this.fs.mkdirs(toHadoopPath(f));
+        try (HadoopDataOutputStream outputStream =
+                this.create(new Path(f, ".keep"), WriteMode.NO_OVERWRITE); ) {
+            outputStream.write("{}".getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
     }
 
     @Override
